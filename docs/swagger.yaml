@@ -1,0 +1,632 @@
+basePath: /
+definitions:
+  models.ApiResponse:
+    properties:
+      code:
+        type: integer
+      message:
+        type: string
+      type:
+        type: string
+    type: object
+  models.Category:
+    properties:
+      id:
+        example: 1
+        type: integer
+      name:
+        example: tag1
+        type: string
+    type: object
+  models.Order:
+    properties:
+      complete:
+        example: true
+        type: boolean
+      id:
+        example: 1
+        type: integer
+      petId:
+        example: 1
+        type: integer
+      quantity:
+        example: 2
+        type: integer
+      shipDate:
+        example: "2025-04-12T02:19:59.530Z"
+        format: date-time
+        type: string
+      status:
+        enum:
+        - placed
+        - approved
+        - delivered
+        example: placed
+        type: string
+    type: object
+  models.Pet:
+    properties:
+      category:
+        $ref: '#/definitions/models.Category'
+      id:
+        example: 1
+        type: integer
+      name:
+        example: doggie
+        type: string
+      status:
+        enum:
+        - available
+        - pending
+        - sold
+        example: available
+        type: string
+      tags:
+        items:
+          $ref: '#/definitions/models.Tag'
+        type: array
+    type: object
+  models.Tag:
+    properties:
+      id:
+        example: 1
+        type: integer
+      name:
+        example: dogs
+        type: string
+    type: object
+  models.User:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      firstName:
+        example: John
+        type: string
+      id:
+        example: 1
+        type: integer
+      lastName:
+        example: Doe
+        type: string
+      password:
+        example: pa$$w0rd
+        type: string
+      phone:
+        example: "+1234567890"
+        type: string
+      userStatus:
+        example: 1
+        type: integer
+      username:
+        example: john_doe
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+  description: API для управления зоомагазином. Некоторые методы требуют JWT-токен.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: PetStore API
+  version: "1.0"
+paths:
+  /pet:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint allows you to create a new pet in the system.
+      parameters:
+      - description: Pet object that needs to be added to the store
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/models.Pet'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Pet successfully created
+          schema:
+            $ref: '#/definitions/models.Pet'
+      security:
+      - ApiKeyAuth: []
+      summary: Add a new pet to the store
+      tags:
+      - pet
+      x-order: 2
+    put:
+      consumes:
+      - application/json
+      description: This endpoint allows you to update a pet's information.
+      parameters:
+      - description: Pet object with updated information
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/models.Pet'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Pet successfully updated
+          schema:
+            $ref: '#/definitions/models.Pet'
+      security:
+      - ApiKeyAuth: []
+      summary: Update an existing pet
+      tags:
+      - pet
+      x-order: 3
+  /pet/{petId}:
+    delete:
+      description: Deletes a pet by its ID
+      parameters:
+      - description: Pet ID to delete
+        in: path
+        name: petId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Pet deleted successfully
+          schema:
+            $ref: '#/definitions/models.Pet'
+      security:
+      - ApiKeyAuth: []
+      summary: Delete a pet
+      tags:
+      - pet
+      x-order: 8
+    get:
+      consumes:
+      - application/json
+      description: Returns a single pet by its ID
+      parameters:
+      - description: ID of pet to return
+        in: path
+        name: petId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Pet object
+          schema:
+            $ref: '#/definitions/models.Pet'
+      security:
+      - ApiKeyAuth: []
+      summary: Get pet by ID
+      tags:
+      - pet
+      x-order: 6
+    post:
+      consumes:
+      - multipart/form-data
+      description: Updates the details of a pet using form data (name and status)
+      parameters:
+      - description: ID of pet to update
+        in: path
+        name: petId
+        required: true
+        type: integer
+      - description: Updated name of the pet
+        in: formData
+        name: name
+        required: true
+        type: string
+      - description: Updated status of the pet
+        in: formData
+        name: status
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Pet object updated successfully
+          schema:
+            $ref: '#/definitions/models.Pet'
+      security:
+      - ApiKeyAuth: []
+      summary: Update pet details with form data
+      tags:
+      - pet
+      x-order: 7
+  /pet/{petId}/uploadImage:
+    post:
+      consumes:
+      - multipart/form-data
+      description: This endpoint allows you to upload an image for a pet by its ID.
+      parameters:
+      - description: Pet ID
+        in: path
+        name: petID
+        required: true
+        type: integer
+      - description: Additional data for the server
+        in: formData
+        name: additionalMetadata
+        type: string
+      - description: Image file to upload
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Image uploaded successfully
+          schema:
+            $ref: '#/definitions/models.ApiResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Upload an image for a pet
+      tags:
+      - pet
+      x-order: 1
+  /pet/findByStatus:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves a list of pets filtered by their status. Multiple status
+        values can be provided as a comma-separated string.
+      parameters:
+      - description: Status values to filter pets
+        in: query
+        name: status
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of pets filtered by status
+          schema:
+            items:
+              $ref: '#/definitions/models.Pet'
+            type: array
+      security:
+      - ApiKeyAuth: []
+      summary: Get pets by status
+      tags:
+      - pet
+      x-order: 4
+  /pet/findByTags:
+    get:
+      consumes:
+      - application/json
+      deprecated: true
+      description: Retrieves a list of pets filtered by tags. Multiple tags can be
+        provided as a comma-separated string.
+      parameters:
+      - description: Tags to filter pets by
+        in: query
+        name: tags
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of pets filtered by tags
+          schema:
+            items:
+              $ref: '#/definitions/models.Pet'
+            type: array
+      security:
+      - ApiKeyAuth: []
+      summary: Get pets by tags
+      tags:
+      - pet
+      x-order: 5
+  /store/inventory:
+    get:
+      description: Returns a map of pet statuses to their quantities in the inventory
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Map of status codes to quantities
+          schema:
+            additionalProperties:
+              type: integer
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Get pet inventory by status
+      tags:
+      - store
+      x-order: 1
+  /store/order:
+    post:
+      consumes:
+      - application/json
+      description: Places a new order for purchasing a pet
+      parameters:
+      - description: Order details
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/models.Order'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Order created successfully
+          schema:
+            $ref: '#/definitions/models.Order'
+      summary: Create a new order for a pet
+      tags:
+      - store
+      x-order: 2
+  /store/order/{orderId}:
+    delete:
+      description: Deletes an order based on the provided order ID (positive integers
+        only)
+      parameters:
+      - description: ID of the order to delete
+        in: path
+        name: orderId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Order deleted successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Delete an order by its ID
+      tags:
+      - store
+      x-order: 4
+    get:
+      description: 'Fetches an order based on the provided order ID (valid IDs: 1-10)'
+      parameters:
+      - description: ID of pet order to fetch
+        in: path
+        name: orderId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Order retrieved successfully
+          schema:
+            $ref: '#/definitions/models.Order'
+      summary: Get an order by its ID
+      tags:
+      - store
+      x-order: 3
+  /user:
+    post:
+      consumes:
+      - application/json
+      description: This can only be done by the logged in user.
+      parameters:
+      - description: Created user object
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.User'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User created successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create user
+      tags:
+      - user
+      x-order: 8
+  /user/{username}:
+    delete:
+      consumes:
+      - application/json
+      description: This can only be done by the logged in user.
+      parameters:
+      - description: The name that needs to be deleted
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User successfully deleted
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Delete user
+      tags:
+      - user
+      x-order: 4
+    get:
+      consumes:
+      - application/json
+      description: Fetches a user by the provided username
+      parameters:
+      - description: Username of the user to fetch
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Successfully fetched user
+          schema:
+            $ref: '#/definitions/models.User'
+      summary: Get user by username
+      tags:
+      - user
+      x-order: 2
+    put:
+      consumes:
+      - application/json
+      description: Updates a user's details. This can only be done by the logged-in
+        user.
+      parameters:
+      - description: The username to update
+        in: path
+        name: username
+        required: true
+        type: string
+      - description: Updated user object
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/models.User'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Successfully updated user
+          schema:
+            $ref: '#/definitions/models.User'
+      summary: Update user details
+      tags:
+      - user
+      x-order: 3
+  /user/createWithArray:
+    post:
+      consumes:
+      - application/json
+      description: Creates multiple users using an array of user objects
+      parameters:
+      - description: List of user object
+        in: body
+        name: users
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/models.User'
+          type: array
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            items:
+              $ref: '#/definitions/models.User'
+            type: array
+      summary: Creates list of users with given input array
+      tags:
+      - user
+      x-order: 7
+  /user/createWithList:
+    post:
+      consumes:
+      - application/json
+      description: Creates a list of users with given input array
+      parameters:
+      - description: List of user objects
+        in: body
+        name: body
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/models.User'
+          type: array
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Successfully created users
+          schema:
+            items:
+              $ref: '#/definitions/models.User'
+            type: array
+      summary: Create multiple users with given input array
+      tags:
+      - user
+      x-order: 1
+  /user/login:
+    get:
+      consumes:
+      - application/json
+      description: Logs user into the system and returns a token
+      parameters:
+      - description: The user name for login
+        in: query
+        name: username
+        required: true
+        type: string
+      - description: The password for login in clear text
+        in: query
+        name: password
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: successful operation
+          headers:
+            X-Expires-After:
+              description: date in UTC when token expires
+              type: string
+            X-Rate-Limit:
+              description: calls per hour allowed by the user
+              type: integer
+          schema:
+            type: string
+      summary: Logs user into the system
+      tags:
+      - user
+      x-order: 5
+  /user/logout:
+    get:
+      consumes:
+      - application/json
+      description: Logs out current logged in user by invalidating the token
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Logged out successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Logs out current logged in user session
+      tags:
+      - user
+      x-order: 6
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: api_key
+    type: apiKey
+swagger: "2.0"
+tags:
+- description: Everything about your Pets
+  name: pet
+- description: Access to Petstore orders
+  name: store
+- description: Operations about user
+  name: user

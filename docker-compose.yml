@@ -1,0 +1,44 @@
+services:
+  app:
+    env_file: .env
+    build: .
+    container_name: app
+    ports:
+      - "8080:8080"
+    networks:
+      - mylocal
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: postgres
+      DB_USER: postgres
+      DB_PASSWORD: yourpassword
+    restart: on-failure
+
+  db:
+    image: postgres:13-alpine
+    container_name: db
+    environment:
+      POSTGRES_PASSWORD: yourpassword
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    networks:
+      - mylocal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  mylocal:
+    driver: bridge
+
+volumes:
+  postgres_data:
